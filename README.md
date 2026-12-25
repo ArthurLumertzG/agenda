@@ -14,14 +14,9 @@ Abra o endereço no Safari, toque em Compartilhar e em "Adicionar à Tela de In�
 
 ## Como o alarme funciona
 
-A web não tem API de alarme nem de notificação agendada no iOS. O app chama o app Atalhos por `shortcuts://run-shortcut`, passando duas linhas de texto (quando e título).
+A web não tem API de alarme nem de notificação agendada no iOS. O app chama o atalho **Agenda Alarme** por `shortcuts://run-shortcut`, passando duas linhas de texto: `2027-01-09 14:30` e o título. O atalho cria um lembrete Urgente no app Lembretes, que toca como alarme em qualquer data.
 
-| Atalho | Quando | Entrada | Cria |
-| --- | --- | --- | --- |
-| Agenda Alarme | próximas 24 h | `14:30` + título | alarme no Relógio |
-| Agenda Lembrete | depois disso | `2027-01-09 10:00` + título | item no Lembretes |
-
-O passo a passo aparece no app no primeiro uso de cada um.
+Requisitos: iOS 26.4 ou mais novo, Lembretes no iCloud e a permissão de Alarmes ligada para o Lembretes.
 
 Limites:
 

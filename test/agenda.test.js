@@ -51,16 +51,21 @@ test('alarme: antecedência, passado e feito', () => {
   assert.equal(alarmFor(item({ min: null }), NOW), null);
   assert.equal(alarmFor(item({ done: true }), NOW), null);
 });
-test('alarme: Relógio só até 24 h, depois Lembretes', () => {
-  assert.equal(alarmFor(item({ date: '2027-01-05', min: 796 }), NOW).kind, 'clock');
-  assert.equal(alarmFor(item({ date: '2027-01-05', min: 798 }), NOW).kind, 'reminder');
+test('alarme: funciona em qualquer data', () => {
+  assert.equal(alarmFor(item({ date: '2027-12-24' }), NOW).at, new Date(2027, 11, 24, 15, 0).getTime());
+});
+test('store: lê dados da versão 1 e pede o atalho novo', () => {
+  const v1 = { items: [item({ id: 'a' })], ready: { clock: true, reminder: true }, confirm: null };
+  const state = load({ getItem: () => JSON.stringify(v1), setItem() {} });
+  assert.equal(state.items.length, 1);
+  assert.equal(state.shortcutReady, false);
 });
 test('URL do atalho codifica espaço, & e acento', () => {
   const i = item({ lead: 30 });
   const url = shortcutUrl(i, alarmFor(i, NOW));
   assert.ok(url.startsWith('shortcuts://run-shortcut?name=Agenda%20Alarme&input=text&text='));
   assert.ok(!url.includes('+'));
-  assert.equal(decodeURIComponent(url.split('&text=')[1]), '14:30\nMercado & pão às 15:00');
+  assert.equal(decodeURIComponent(url.split('&text=')[1]), '2027-01-04 14:30\nMercado & pão às 15:00');
   const far = item({ date: '2027-01-09' });
   assert.equal(decodeURIComponent(shortcutUrl(far, alarmFor(far, NOW)).split('&text=')[1]), '2027-01-09 15:00\nMercado & pão');
 });

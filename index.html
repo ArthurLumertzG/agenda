@@ -47,25 +47,17 @@
 
 <dialog id="setup" aria-labelledby="setup-title">
   <h2 id="setup-title">Prepara o alarme uma vez</h2>
-  <div id="setup-clock">
-    <p>Quem toca é o app Relógio do iPhone. Um atalho leva o horário até lá.</p>
-    <ol>
-      <li>Abre o Atalhos, cria um atalho novo e dá o nome <strong>Agenda Alarme</strong>, igualzinho.</li>
-      <li>Adiciona <strong>Dividir Texto</strong>. No texto, escolhe <strong>Entrada do Atalho</strong>, dividindo por <strong>Novas Linhas</strong>.</li>
-      <li>Adiciona <strong>Obter Item da Lista</strong>: <strong>Primeiro Item</strong> do Texto Dividido.</li>
-      <li>Adiciona <strong>Obter Item da Lista</strong> outra vez: <strong>Último Item</strong> do Texto Dividido.</li>
-      <li>Adiciona <strong>Criar Alarme</strong>. Na hora, põe o primeiro item. No rótulo, o último.</li>
-    </ol>
-  </div>
-  <div id="setup-reminder">
-    <p>O Relógio só aceita alarmes para as próximas 24 horas. Para dias mais distantes, quem avisa é o app Lembretes.</p>
-    <ol>
-      <li>No Atalhos, duplica o atalho <strong>Agenda Alarme</strong> e muda o nome para <strong>Agenda Lembrete</strong>.</li>
-      <li>Apaga a ação <strong>Criar Alarme</strong> e adiciona <strong>Adicionar Novo Lembrete</strong>.</li>
-      <li>No texto do lembrete, põe o último item. No alerta, escolhe um horário e põe o primeiro item.</li>
-      <li>Se aparecer a opção <strong>Urgente</strong>, liga: ela faz tocar como alarme. Sem ela, chega como notificação.</li>
-    </ol>
-  </div>
+  <p>Quem toca é o app Lembretes, com um lembrete Urgente. O iPhone monta o atalho para ti:</p>
+  <ol>
+    <li>Copia esta descrição:</li>
+  </ol>
+  <p id="recipe">Recebe como entrada do atalho um texto com duas linhas. A primeira linha é uma data e hora, como 2027-01-09 14:30. A segunda linha é um título. Cria um novo lembrete com esse título, com alerta nessa data e hora, marcado como Urgente. Não pergunta nada e não mostra nada no final.</p>
+  <button id="copy" class="outline" type="button">Copiar</button>
+  <ol start="2">
+    <li>No Atalhos, toca em <strong>+</strong> e cola em <strong>Descrever um atalho</strong>. Precisa do iOS 27.</li>
+    <li>Muda o nome do atalho para <strong>Agenda Alarme</strong>, igualzinho.</li>
+    <li>Em Ajustes > Apps > Lembretes, liga <strong>Alarmes</strong>.</li>
+  </ol>
   <a class="outline" href="shortcuts://">Abrir o Atalhos</a>
   <button id="setup-done" class="primary" type="button">Já criei, pôr o alarme</button>
   <button id="setup-later" class="link" type="button">Agora não</button>
@@ -73,7 +65,7 @@
 
 <dialog id="confirm" aria-labelledby="confirm-title">
   <h2 id="confirm-title">O alarme apareceu?</h2>
-  <p id="confirm-text"></p>
+  <p>Abre o app Lembretes e confere o dia, a hora e se está como Urgente.</p>
   <button id="confirm-yes" class="primary" type="button">Sim, apareceu</button>
   <button id="confirm-no" class="outline" type="button">Não, ver os passos</button>
 </dialog>

@@ -1,6 +1,6 @@
 // Tudo fica no localStorage deste aparelho. Nada sai daqui.
 const KEY = 'agenda.v1';
-const empty = () => ({ items: [], ready: { clock: false, reminder: false }, confirm: null });
+const empty = () => ({ items: [], shortcutReady: false, confirmId: null });
 
 const validItem = (i) =>
   i && typeof i.id === 'string' && typeof i.title === 'string' &&

@@ -76,6 +76,8 @@ dialog { width: min(calc(100% - 24px), 480px); max-height: calc(100% - env(safe-
 dialog::backdrop { background: rgb(18 22 28 / .55); }
 dialog h2 { margin: 0 0 8px; font-size: 24px; line-height: 29px; letter-spacing: -.4px; }
 dialog a { color: inherit; }
+#recipe { padding: 14px 16px; border-radius: 18px; background: var(--ground); font-size: 15px; line-height: 21px; -webkit-user-select: text; user-select: text; }
+#copy { margin-bottom: 18px; }
 dialog p { margin: 0 0 12px; }
 dialog ol { margin: 0 0 18px; padding-left: 24px; }
 dialog li { margin-bottom: 10px; }

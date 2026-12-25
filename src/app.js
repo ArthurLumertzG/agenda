@@ -1,4 +1,4 @@
-import { KINDS, alarmFor, shortcutUrl } from './alarm.js';
+import { alarmFor, shortcutUrl } from './alarm.js';
 import { cap, clock, dayTitle, dayWord, keyOf, minutesOf } from './dates.js';
 import { format, parse } from './parser.js';
 import { load, save } from './store.js';
@@ -8,7 +8,7 @@ const LEADS = [[0, 'Na hora'], [10, '10 min'], [30, '30 min'], [60, '1 h']];
 
 let state = load();
 let draft = { id: null, lead: 0 };
-let setup = null; // { id, kind } enquanto o passo a passo está aberto
+let setupId = null; // lembrete à espera enquanto o passo a passo está aberto
 
 /* ---------- utilidades ---------- */
 
@@ -48,7 +48,8 @@ function toast(message, undo) {
 function leftover(item) {
   if (!item.armed || item.armed.at <= Date.now()) return '';
   const at = new Date(item.armed.at);
-  return `O alarme das ${clock(minutesOf(at))} continua no app ${KINDS[item.armed.kind].app}. Desliga por lá.`;
+  const app = item.armed.kind === 'clock' ? 'Relógio' : 'Lembretes'; // 'clock' só existe em dados da versão 1
+  return `O alarme das ${clock(minutesOf(at))} continua no app ${app}. Apaga por lá.`;
 }
 
 /* ---------- alarme ---------- */
@@ -57,26 +58,23 @@ function arm(id, firstTime = false) {
   const item = state.items.find((i) => i.id === id);
   const alarm = item && alarmFor(item);
   if (!alarm) { toast('Esse horário já passou.'); return; }
-  if (!state.ready[alarm.kind]) { openSetup(id, alarm.kind); return; }
-  item.armed = { at: alarm.at, kind: alarm.kind };
-  if (firstTime) state.confirm = { id, kind: alarm.kind };
+  if (!state.shortcutReady) { openSetup(id); return; }
+  item.armed = { at: alarm.at };
+  if (firstTime) state.confirmId = id;
   if (commit()) location.href = shortcutUrl(item, alarm);
   render();
 }
 
-function openSetup(id, kind) {
-  setup = { id, kind };
-  $('setup-clock').hidden = Boolean(id) && kind !== 'clock';
-  $('setup-reminder').hidden = Boolean(id) && kind !== 'reminder';
+function openSetup(id) {
+  setupId = id;
   $('setup-later').textContent = id ? 'Agora não' : 'Fechar';
   $('setup-done').hidden = !id;
   if (!$('setup').open) $('setup').showModal();
 }
 
-// Na primeira vez de cada atalho, não dá para saber daqui se ele funcionou: pergunta na volta.
+// Na primeira vez, não dá para saber daqui se ele funcionou: pergunta na volta.
 function askConfirm() {
-  if (!state.confirm || $('confirm').open) return;
-  $('confirm-text').textContent = `Abre o app ${KINDS[state.confirm.kind].app} e confere se ele está lá.`;
+  if (!state.confirmId || $('confirm').open) return;
   $('confirm').showModal();
 }
 
@@ -244,25 +242,33 @@ $('time').addEventListener('change', (e) => { if (e.target.value) { const [h, m]
 $('date').addEventListener('change', (e) => { if (e.target.value) changeWhen({ date: e.target.value }); });
 $('remove').addEventListener('click', remove);
 $('rearm').addEventListener('click', () => { const { id } = draft; setDraft(''); arm(id); });
-$('help').addEventListener('click', () => openSetup(null, 'clock'));
+$('help').addEventListener('click', () => openSetup(null));
 
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('recipe').textContent);
+    $('copy').textContent = 'Copiado';
+  } catch {
+    $('copy').textContent = 'Segura o texto acima para copiar';
+  }
+});
 $('setup-later').addEventListener('click', () => $('setup').close());
 $('setup-done').addEventListener('click', () => {
   $('setup').close();
-  state.ready[setup.kind] = true;
-  arm(setup.id, true);
+  state.shortcutReady = true;
+  arm(setupId, true);
 });
-$('confirm-yes').addEventListener('click', () => { state.confirm = null; commit(); $('confirm').close(); });
+$('confirm-yes').addEventListener('click', () => { state.confirmId = null; commit(); $('confirm').close(); });
 $('confirm-no').addEventListener('click', () => {
-  const { id, kind } = state.confirm;
+  const id = state.confirmId;
   const item = state.items.find((i) => i.id === id);
-  state.confirm = null;
-  state.ready[kind] = false;
+  state.confirmId = null;
+  state.shortcutReady = false;
   if (item) item.armed = null;
   commit();
   $('confirm').close();
   render();
-  openSetup(item ? id : null, kind);
+  openSetup(item ? id : null);
 });
 $('confirm').addEventListener('cancel', (e) => e.preventDefault());
 
