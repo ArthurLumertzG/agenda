@@ -1,6 +1,6 @@
 // Mude VERSION a cada publicação: é isso que faz o iPhone baixar os arquivos novos.
 // Forçando deploy
-const VERSION = 'agenda-2';
+const VERSION = 'agenda-3';
 const FILES = [
   './', './style.css', './manifest.webmanifest',
   './src/app.js', './src/alarm.js', './src/dates.js', './src/parser.js', './src/store.js',

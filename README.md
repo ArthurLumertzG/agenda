@@ -14,14 +14,22 @@ Abra o endereço no Safari, toque em Compartilhar e em "Adicionar à Tela de In�
 
 ## Como o alarme funciona
 
-A web não tem API de alarme nem de notificação agendada no iOS. O app chama o atalho **Agenda Alarme** por `shortcuts://run-shortcut`, passando duas linhas de texto: `2027-01-09 14:30` e o título. O atalho cria um lembrete Urgente no app Lembretes, que toca como alarme em qualquer data.
+A web não tem API de alarme no iOS. A cada mudança, o app chama o atalho **Agenda** por `shortcuts://run-shortcut` com a lista completa em JSON, separada por dia:
 
-Requisitos: iOS 26.4 ou mais novo, Lembretes no iCloud e a permissão de Alarmes ligada para o Lembretes.
+```json
+{ "2027-01-04": [{ "hora": "2027-01-04 14:30", "nome": "Agenda: Dentista às 15:00" }] }
+```
+
+O atalho guarda a lista (Storage, iOS 27), apaga os alarmes com `Agenda:` no nome e recria os do dia. Uma automação roda o mesmo atalho às 00:01, sem entrada, e usa a lista guardada. O passo a passo está no app, em "Configurar o alarme".
+
+O Relógio só guarda a hora, não a data. Por isso, ao salvar, entram os alarmes das próximas 24 horas; o resto entra na virada do dia.
 
 Limites:
 
 - Salvar com horário abre o Atalhos. É preciso voltar para a Agenda.
-- O app não consegue apagar ou alterar um alarme já criado, nem saber se o atalho funcionou. Ele avisa quando sobra um alarme.
+- O alarme que tocou sai do Relógio na próxima vez que o atalho rodar.
+- Se o iPhone estiver desligado às 00:01, a virada não roda. "Configurar o alarme" > "Está pronto, enviar alarmes" refaz tudo.
+- O armazenamento do atalho pode sincronizar pelo iCloud.
 - Os dados ficam no `localStorage` do aparelho, sem backup. Apagar o ícone apaga os dados.
 
 ## Código

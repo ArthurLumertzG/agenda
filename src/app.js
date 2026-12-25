@@ -1,14 +1,13 @@
-import { alarmFor, shortcutUrl } from './alarm.js';
+import { alarmAt, fitLead, isSynced, planAlarms, shortcutUrl } from './alarm.js';
 import { cap, clock, dayTitle, dayWord, keyOf, minutesOf } from './dates.js';
 import { format, parse } from './parser.js';
 import { load, save } from './store.js';
 
 const $ = (id) => document.getElementById(id);
-const LEADS = [[0, 'Na hora'], [10, '10 min'], [30, '30 min'], [60, '1 h']];
+const LEADS = { 0: 'na hora', 10: '10 min antes', 30: '30 min antes', 60: '1 h antes' };
 
 let state = load();
 let draft = { id: null, lead: 0 };
-let setupId = null; // lembrete à espera enquanto o passo a passo está aberto
 
 /* ---------- utilidades ---------- */
 
@@ -44,38 +43,21 @@ function toast(message, undo) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 7000);
 }
 
-/** O site não consegue apagar o alarme já criado no iPhone, então avisa onde desligar. */
-function leftover(item) {
-  if (!item.armed || item.armed.at <= Date.now()) return '';
-  const at = new Date(item.armed.at);
-  const app = item.armed.kind === 'clock' ? 'Relógio' : 'Lembretes'; // 'clock' só existe em dados da versão 1
-  return `O alarme das ${clock(minutesOf(at))} continua no app ${app}. Apaga por lá.`;
-}
-
 /* ---------- alarme ---------- */
 
-function arm(id, firstTime = false) {
-  const item = state.items.find((i) => i.id === id);
-  const alarm = item && alarmFor(item);
-  if (!alarm) { toast('Esse horário já passou.'); return; }
-  if (!state.shortcutReady) { openSetup(id); return; }
-  item.armed = { at: alarm.at };
-  if (firstTime) state.confirmId = id;
-  if (commit()) location.href = shortcutUrl(item, alarm);
+/** Manda a lista inteira ao atalho, que refaz os alarmes no Relógio. */
+function sync() {
+  if (!state.ready) { $('setup').showModal(); return; }
+  const now = new Date();
+  const plan = planAlarms(state.items, now);
+  state.sent = plan;
+  if (commit()) location.href = shortcutUrl(plan, now);
   render();
 }
 
-function openSetup(id) {
-  setupId = id;
-  $('setup-later').textContent = id ? 'Agora não' : 'Fechar';
-  $('setup-done').hidden = !id;
-  if (!$('setup').open) $('setup').showModal();
-}
-
-// Na primeira vez, não dá para saber daqui se ele funcionou: pergunta na volta.
+// Na primeira vez, não dá para saber daqui se funcionou: pergunta na volta.
 function askConfirm() {
-  if (!state.confirmId || $('confirm').open) return;
-  $('confirm').showModal();
+  if (state.confirming && !$('confirm').open) $('confirm').showModal();
 }
 
 /* ---------- formulário ---------- */
@@ -91,12 +73,13 @@ function renderForm() {
   const writing = text.trim() !== '';
   const now = new Date();
   const p = writing ? parse(text, now) : null;
-  const alarm = p && alarmFor({ ...p, lead: draft.lead, done: false }, now);
+  const lead = p ? fitLead({ ...p, lead: draft.lead, done: false }, now) : 0;
+  const alarm = p && alarmAt({ ...p, lead, done: false }, now);
   const old = draft.id && state.items.find((i) => i.id === draft.id);
 
   let summary = 'Com horário, o alarme toca';
   if (alarm) {
-    const at = new Date(alarm.at);
+    const at = new Date(alarm);
     summary = `Toca ${dayWord(keyOf(at), now)} às ${clock(minutesOf(at))}`;
   } else if (p) {
     summary = p.min !== null ? 'Esse horário já passou, fica sem alarme' : `Anotado para ${dayWord(p.date, now)}, sem alarme`;
@@ -110,11 +93,11 @@ function renderForm() {
     if (document.activeElement !== $('date')) $('date').value = p.date;
     if (document.activeElement !== $('time')) $('time').value = clock(p.min);
   }
-  $('leads').hidden = !alarm;
-  for (const b of $('leads').children) b.setAttribute('aria-pressed', String(Boolean(alarm) && +b.value === alarm.lead));
+  $('lead').hidden = !alarm;
+  $('lead').textContent = `Avisar ${LEADS[lead]}`;
   $('actions').hidden = !writing;
+  document.body.classList.toggle('writing', writing);
   $('remove').hidden = !old;
-  $('rearm').hidden = !(old?.armed && alarm && old.armed.at === alarm.at);
 }
 
 function changeWhen(change) {
@@ -138,22 +121,16 @@ function submit() {
   if (!$('text').value.trim()) return;
   const { title, date, min } = parse($('text').value);
   const old = state.items.find((i) => i.id === draft.id);
-  const item = {
-    id: old?.id ?? crypto.randomUUID(), title, date, min, lead: draft.lead,
-    done: false, doneAt: null, armed: old?.armed ?? null,
-  };
-  const alarm = alarmFor(item);
-  const changed = !alarm || item.armed?.at !== alarm.at;
-  const warning = old && changed ? leftover(old) : '';
-  if (changed) item.armed = null;
+  const item = { id: old?.id ?? crypto.randomUUID(), title, date, min, lead: draft.lead, done: false, doneAt: null };
+  item.lead = fitLead(item);
+  const before = planAlarms(state.items);
 
   state.items = old ? state.items.map((i) => (i.id === item.id ? item : i)) : [...state.items, item];
   if (!commit()) return;
   setDraft('');
   $('text').blur();
   render();
-  if (warning) toast(warning);
-  if (alarm && changed) arm(item.id);
+  if (!isSynced(planAlarms(state.items), before)) sync(); // só sai do app se algum alarme mudou
 }
 
 function remove() {
@@ -163,7 +140,7 @@ function remove() {
   commit();
   setDraft('');
   render();
-  toast(`Apagado. ${leftover(item)}`.trim(), () => { state.items.push(item); commit(); render(); });
+  toast('Apagado.', () => { state.items.push(item); commit(); render(); });
 }
 
 /* ---------- lista ---------- */
@@ -173,7 +150,6 @@ function toggle(item) {
   item.doneAt = item.done ? Date.now() : null;
   commit();
   render();
-  if (item.done && leftover(item)) toast(leftover(item));
 }
 
 function edit(item, withTime = false) {
@@ -183,18 +159,17 @@ function edit(item, withTime = false) {
 }
 
 function row(item, now, showDay = false) {
-  const alarm = alarmFor(item, now);
-  const armed = alarm && item.armed?.at === alarm.at;
-  const time = [showDay && dayWord(item.date, now).replace(/\/\d{4}$/, ''), item.min !== null && clock(item.min)].filter(Boolean).join(' ');
+  const alarm = alarmAt(item, now) !== null;
+  const day = showDay ? dayWord(item.date, now).replace(/\/\d{4}$/, '') : '';
+  const text = el('span', { class: 'title' }, item.title);
+  if (alarm && item.lead) text.append(el('small', {}, `aviso ${LEADS[item.lead]}`));
+  const open = el('button', { class: 'open', type: 'button', onclick: () => edit(item) }, text);
+  if (day) open.append(el('span', { class: 'day' }, day));
+  if (item.min !== null) open.append(el('span', { class: alarm ? 'time on' : 'time' }, clock(item.min)));
   const node = el('li', { class: item.done ? 'row done' : 'row' },
     el('button', { class: 'check', type: 'button', 'aria-pressed': String(item.done), 'aria-label': `Feito: ${item.title}`, onclick: () => toggle(item) }, el('span', {}, icon('i-tick'))),
-    el('button', { class: 'open', type: 'button', onclick: () => edit(item) }, el('span', { class: 'title' }, item.title), el('span', { class: 'time' }, time)));
-  if (alarm) {
-    const at = clock(minutesOf(new Date(alarm.at)));
-    node.append(armed
-      ? el('span', { class: 'pill', 'aria-label': `Alarme às ${at}` }, icon('i-bell'), at)
-      : el('button', { class: 'pill off', type: 'button', 'aria-label': `Criar o alarme das ${at}`, onclick: () => arm(item.id) }, icon('i-bell'), 'Criar'));
-  } else if (!item.done && item.min === null) {
+    open);
+  if (!item.done && item.min === null) {
     node.append(el('button', { class: 'bell', type: 'button', 'aria-label': `Pôr alarme em ${item.title}`, onclick: () => edit(item, true) }, icon('i-bell')));
   }
   return node;
@@ -208,8 +183,6 @@ function render() {
   const order = (a, b) => a.date.localeCompare(b.date) || (a.min ?? 1440) - (b.min ?? 1440);
   const open = state.items.filter((i) => !i.done).sort(order);
   const done = state.items.filter((i) => i.done).sort((a, b) => b.doneAt - a.doneAt);
-  const doneToday = done.filter((i) => keyOf(new Date(i.doneAt)) === today);
-  const doneBefore = done.filter((i) => !doneToday.includes(i));
 
   const section = (name, items, showDay) =>
     el('section', {}, el('h2', {}, name), el('ul', {}, ...items.map((i) => row(i, now, showDay))));
@@ -219,56 +192,57 @@ function render() {
   for (const day of new Set(open.filter((i) => i.date >= today).map((i) => i.date))) {
     out.push(section(dayTitle(day, now), open.filter((i) => i.date === day)));
   }
-  if (doneToday.length) out.push(section('Feito hoje', doneToday));
-  if (doneBefore.length) {
+  if (done.length) {
     const wasOpen = Boolean(document.querySelector('#list details[open]'));
     out.push(el('details', { open: wasOpen ? '' : null },
-      el('summary', {}, `Feitos antes (${doneBefore.length})`),
-      el('ul', {}, ...doneBefore.map((i) => row(i, now, true)))));
+      el('summary', {}, `Feitos (${done.length})`),
+      el('ul', {}, ...done.map((i) => row(i, now, true)))));
   }
   if (!out.length) out.push(el('p', { class: 'empty' }, 'Nada marcado. Escreve ali em cima.'));
   $('list').replaceChildren(...out);
+  $('sync').hidden = isSynced(planAlarms(state.items, now), state.sent, now);
 }
 
 /* ---------- início ---------- */
 
-for (const [value, label] of LEADS) {
-  $('leads').append(el('button', { type: 'button', value, 'aria-label': value ? `${label} antes` : label, onclick: () => { draft.lead = value; renderForm(); } }, label));
-}
 $('form').addEventListener('submit', (e) => { e.preventDefault(); submit(); });
 $('text').addEventListener('input', () => { if (!$('text').value) draft = { id: null, lead: 0 }; renderForm(); });
 $('add-alarm').addEventListener('click', addTime);
+$('lead').addEventListener('click', () => {
+  const values = Object.keys(LEADS).map(Number);
+  const p = { ...parse($('text').value), done: false };
+  const fits = values.filter((v) => fitLead({ ...p, lead: v }) === v);
+  draft.lead = fits[(fits.indexOf(draft.lead) + 1) % fits.length];
+  renderForm();
+});
+$('sync').addEventListener('click', sync);
 $('time').addEventListener('change', (e) => { if (e.target.value) { const [h, m] = e.target.value.split(':').map(Number); changeWhen({ min: h * 60 + m }); } });
 $('date').addEventListener('change', (e) => { if (e.target.value) changeWhen({ date: e.target.value }); });
 $('remove').addEventListener('click', remove);
-$('rearm').addEventListener('click', () => { const { id } = draft; setDraft(''); arm(id); });
-$('help').addEventListener('click', () => openSetup(null));
+$('help').addEventListener('click', () => $('setup').showModal());
 
 $('copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('recipe').textContent);
     $('copy').textContent = 'Copiado';
   } catch {
-    $('copy').textContent = 'Segura o texto acima para copiar';
+    $('copy').textContent = 'Segura o texto para copiar';
   }
 });
 $('setup-later').addEventListener('click', () => $('setup').close());
 $('setup-done').addEventListener('click', () => {
   $('setup').close();
-  state.shortcutReady = true;
-  arm(setupId, true);
+  state.ready = true;
+  state.confirming = true;
+  sync();
 });
-$('confirm-yes').addEventListener('click', () => { state.confirmId = null; commit(); $('confirm').close(); });
+$('confirm-yes').addEventListener('click', () => { state.confirming = false; commit(); $('confirm').close(); });
 $('confirm-no').addEventListener('click', () => {
-  const id = state.confirmId;
-  const item = state.items.find((i) => i.id === id);
-  state.confirmId = null;
-  state.shortcutReady = false;
-  if (item) item.armed = null;
+  Object.assign(state, { confirming: false, ready: false, sent: [] });
   commit();
   $('confirm').close();
   render();
-  openSetup(item ? id : null);
+  $('setup').showModal();
 });
 $('confirm').addEventListener('cancel', (e) => e.preventDefault());
 

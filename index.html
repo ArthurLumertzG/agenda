@@ -29,16 +29,16 @@
       <input id="date" type="date" aria-label="Dia">
       <input id="time" type="time" aria-label="Hora">
     </div>
-    <div id="leads" role="group" aria-label="Avisar com antecedência" hidden></div>
+    <button id="lead" class="quiet" type="button" hidden></button>
     <div id="actions" hidden>
       <button id="remove" class="quiet" type="button" hidden>Apagar</button>
       <button class="primary" type="submit">Salvar</button>
     </div>
-    <button id="rearm" class="link" type="button" hidden>Criar o alarme de novo</button>
   </form>
 
   <p id="install" hidden>Para instalar: toca em Compartilhar e depois em “Adicionar à Tela de Início”. Usa sempre pelo ícone, porque o que salvas aqui no Safari não passa para lá.</p>
 
+  <button id="sync" class="primary" type="button" hidden>Atualizar o Relógio</button>
   <div id="list"></div>
   <button id="help" class="link" type="button">Configurar o alarme</button>
 </main>
@@ -47,26 +47,49 @@
 
 <dialog id="setup" aria-labelledby="setup-title">
   <h2 id="setup-title">Prepara o alarme uma vez</h2>
-  <p>Quem toca é o app Lembretes, com um lembrete Urgente. O iPhone monta o atalho para ti:</p>
-  <ol>
-    <li>Copia esta descrição:</li>
-  </ol>
-  <p id="recipe">Recebe como entrada do atalho um texto com duas linhas. A primeira linha é uma data e hora, como 2027-01-09 14:30. A segunda linha é um título. Cria um novo lembrete com esse título, com alerta nessa data e hora, marcado como Urgente. Não pergunta nada e não mostra nada no final.</p>
-  <button id="copy" class="outline" type="button">Copiar</button>
-  <ol start="2">
-    <li>No Atalhos, toca em <strong>+</strong> e cola em <strong>Descrever um atalho</strong>. Precisa do iOS 27.</li>
-    <li>Muda o nome do atalho para <strong>Agenda Alarme</strong>, igualzinho.</li>
-    <li>Em Ajustes > Apps > Lembretes, liga <strong>Alarmes</strong>.</li>
-  </ol>
+  <p>Um atalho leva os alarmes para o Relógio ao salvar e na virada do dia.</p>
+  <h3>1. Cria o atalho</h3>
+  <p>No iPhone 15 Pro, 16 ou mais novo, copia a descrição. No Atalhos, toca em <strong>+</strong> e cola em Descrever um atalho (Describe a Shortcut).</p>
+  <button id="copy" class="outline" type="button">Copiar a descrição</button>
+  <p id="recipe" hidden>Cria um atalho que recebe um texto como entrada e segue estes passos.
+1. Se a entrada do atalho tiver algum valor, guarda esse texto no armazenamento do atalho (Store Content) com o nome alarmes, substituindo o anterior.
+2. Encontra os alarmes do app Relógio cujo nome contém "Agenda:" e apaga esses alarmes. Nunca apaga outros alarmes.
+3. Lê o conteúdo guardado com o nome alarmes e transforma em dicionário (Get Dictionary from Input).
+4. Obtém o valor do dicionário cuja chave é a data atual no formato yyyy-MM-dd. O valor é uma lista.
+5. Para cada item dessa lista, que é um dicionário com as chaves hora e nome, cria um alarme no app Relógio com o horário de hora e o nome igual a nome. Não repete o alarme.
+Não pergunta nada e não mostra nada no final.
+Adiciona uma automação para rodar este atalho todos os dias às 00:01, imediatamente, sem confirmação.</p>
+  <details>
+    <summary>Montar à mão (qualquer iPhone com iOS 27)</summary>
+    <ol>
+      <li><strong>If</strong>: Shortcut Input · has any value</li>
+      <li><strong>Store Content</strong>, dentro do If: guarda Shortcut Input com o nome <strong>alarmes</strong></li>
+      <li><strong>Find Alarms</strong>, depois do End If: filtro no nome, contains <strong>Agenda:</strong></li>
+      <li><strong>Delete Alarms</strong>: o resultado do Find Alarms</li>
+      <li><strong>Get Stored Content</strong>: alarmes</li>
+      <li><strong>Get Dictionary from Input</strong>: o conteúdo guardado</li>
+      <li><strong>Get Dictionary Value</strong>: a chave é Current Date. Toca nela e põe Date Format em Custom, <strong>yyyy-MM-dd</strong></li>
+      <li><strong>Repeat with Each</strong>: o valor do passo 7</li>
+      <li><strong>Get Dictionary Value</strong>, dentro do Repeat: chave <strong>hora</strong>, em Repeat Item</li>
+      <li><strong>Get Dictionary Value</strong>, dentro do Repeat: chave <strong>nome</strong>, em Repeat Item</li>
+      <li><strong>Create Alarm</strong>, dentro do Repeat: horário = passo 9, nome = passo 10</li>
+    </ol>
+  </details>
+  <h3>2. Dá o nome</h3>
+  <p>O atalho precisa se chamar <strong>Agenda</strong>, igualzinho.</p>
+  <h3>3. Liga a virada do dia</h3>
+  <p>No atalho, em Automação (Automation), confere ou adiciona: <strong>Hora do Dia, 00:01, Diariamente, Executar Imediatamente</strong>.</p>
+  <h3>4. Permite apagar</h3>
+  <p>Em Ajustes > Apps > Atalhos > Avançado, liga <strong>Permitir Apagar Sem Confirmação</strong> (Allow Deleting Without Confirmation).</p>
   <a class="outline" href="shortcuts://">Abrir o Atalhos</a>
-  <button id="setup-done" class="primary" type="button">Já criei, pôr o alarme</button>
+  <button id="setup-done" class="primary" type="button">Está pronto, enviar alarmes</button>
   <button id="setup-later" class="link" type="button">Agora não</button>
 </dialog>
 
 <dialog id="confirm" aria-labelledby="confirm-title">
-  <h2 id="confirm-title">O alarme apareceu?</h2>
-  <p>Abre o app Lembretes e confere o dia, a hora e se está como Urgente.</p>
-  <button id="confirm-yes" class="primary" type="button">Sim, apareceu</button>
+  <h2 id="confirm-title">Deu certo?</h2>
+  <p>Abre o Relógio. Os alarmes das próximas 24 horas devem estar lá, com “Agenda:” no nome.</p>
+  <button id="confirm-yes" class="primary" type="button">Sim, estão lá</button>
   <button id="confirm-no" class="outline" type="button">Não, ver os passos</button>
 </dialog>
 

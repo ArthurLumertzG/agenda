@@ -1,27 +1,67 @@
-// Um PWA no iOS não agenda alarme nem notificação local. A ponte é o app Atalhos:
+// Um PWA no iOS não cria alarme. A ponte é um atalho do app Atalhos:
 // https://support.apple.com/guide/shortcuts/apd624386f42/ios
-import { clock, keyOf, minutesOf, toDate } from './dates.js';
+// A Agenda manda sempre a lista completa; o atalho guarda, apaga os alarmes antigos dela e recria
+// os do dia. Rodar de novo não duplica nada, então a automação da virada do dia usa o mesmo atalho.
+import { addDays, clock, keyOf, minutesOf, toDate } from './dates.js';
 
 const MINUTE = 60000;
+const DAY = 24 * 60 * MINUTE;
+const NIGHTLY_RUN = 1; // a automação roda às 00:01
 
-// O atalho cria um lembrete Urgente (iOS 26.4+), que toca como alarme em qualquer data.
-export const SHORTCUT = 'Agenda Alarme';
+export const SHORTCUT = 'Agenda';
+export const MARK = 'Agenda: '; // o atalho só apaga alarmes com esta marca no nome
 
-/** Quando avisar. Se a antecedência já passou, avisa na hora; se tudo passou, null. */
-export function alarmFor(item, now = new Date()) {
+const isAhead = (at, now) => at - now.getTime() >= MINUTE;
+
+/** Momento do aviso em ms, ou null se não há horário, já foi feito ou já passou. */
+export function alarmAt(item, now = new Date()) {
   if (item.min === null || item.done) return null;
-  const due = toDate(item.date, item.min).getTime();
-  const ok = (t) => t - now.getTime() >= MINUTE;
-  const lead = ok(due - item.lead * MINUTE) ? item.lead : 0;
-  const at = due - lead * MINUTE;
-  return ok(at) ? { at, lead } : null;
+  const at = toDate(item.date, item.min).getTime() - item.lead * MINUTE;
+  return isAhead(at, now) ? at : null;
 }
 
-/** Entrada do atalho: linha 1 = quando, linha 2 = título. */
-export function shortcutUrl(item, alarm) {
-  const at = new Date(alarm.at);
-  const when = `${keyOf(at)} ${clock(minutesOf(at))}`;
-  const title = alarm.lead ? `${item.title} às ${clock(item.min)}` : item.title;
-  const q = (s) => encodeURIComponent(s); // URLSearchParams usaria "+" no lugar de espaço
-  return `shortcuts://run-shortcut?name=${q(SHORTCUT)}&input=text&text=${q(`${when}\n${title}`)}`;
+/** Se não dá mais tempo de avisar antes, avisa na hora. */
+export function fitLead(item, now = new Date()) {
+  return alarmAt(item, now) === null ? 0 : item.lead;
+}
+
+/** Todos os alarmes futuros, em ordem. */
+export function planAlarms(items, now = new Date()) {
+  return items
+    .map((i) => ({ at: alarmAt(i, now), name: MARK + (i.lead ? `${i.title} às ${clock(i.min)}` : i.title) }))
+    .filter((a) => a.at !== null)
+    .sort((a, b) => a.at - b.at || a.name.localeCompare(b.name));
+}
+
+/** O que está no Relógio ainda corresponde à lista? Alarmes que já tocaram não contam. */
+export function isSynced(plan, sent, now = new Date()) {
+  const ahead = sent.filter((a) => isAhead(a.at, now));
+  return JSON.stringify(ahead) === JSON.stringify(plan);
+}
+
+/**
+ * { "2027-01-04": [{ hora, nome }] }, por dia em que o atalho deve criar o alarme.
+ * O Relógio só guarda a hora, por isso hoje entram apenas as próximas 24 h.
+ */
+export function payload(plan, now = new Date()) {
+  const today = keyOf(now);
+  const days = {};
+  const add = (key, a) => {
+    const d = new Date(a.at);
+    (days[key] ??= []).push({ hora: `${keyOf(d)} ${clock(minutesOf(d))}`, nome: a.name });
+  };
+  for (const a of plan) {
+    const soon = a.at - now.getTime() < DAY - MINUTE;
+    if (soon) add(today, a);
+    const d = new Date(a.at);
+    // 00:00 e 00:01 já passaram quando a automação roda: ficam com a véspera.
+    const key = minutesOf(d) <= NIGHTLY_RUN ? addDays(keyOf(d), -1) : keyOf(d);
+    if (key > today) add(key, a);
+  }
+  return days;
+}
+
+export function shortcutUrl(plan, now = new Date()) {
+  const text = encodeURIComponent(JSON.stringify(payload(plan, now)));
+  return `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}&input=text&text=${text}`;
 }
