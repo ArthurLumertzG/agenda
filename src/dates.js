@@ -23,7 +23,7 @@ export function daysFrom(key, now) {
   return Math.round((toDate(key) - toDate(keyOf(now))) / 86400000);
 }
 
-/** Palavra que o parser sabe ler de volta: "hoje", "sexta" ou "12/01/2027". */
+/** "hoje", "sexta" ou "12/01/2027". */
 export function dayWord(key, now) {
   const n = daysFrom(key, now);
   if (n === 0) return 'hoje';

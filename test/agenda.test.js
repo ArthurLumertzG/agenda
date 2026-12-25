@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { alarmAt, fitLead, isSynced, payload, planAlarms, shortcutUrl } from '../src/alarm.js';
-import { format, parse } from '../src/parser.js';
+import { parse } from '../src/parser.js';
 import { load, save } from '../src/store.js';
 
 const NOW = new Date(2027, 0, 4, 13, 18); // segunda, 4 jan 2027, 13:18
@@ -31,18 +31,8 @@ for (const [text, title, date, min] of cases) {
   test(`parse: ${text}`, () => {
     const p = parse(text, NOW);
     assert.deepEqual([p.title, p.date, p.min], [title, date, min]);
-    const again = parse(format(p, NOW), NOW); // editar sem mexer não muda nada
-    assert.deepEqual([again.title, again.date, again.min], [title, date, min]);
   });
 }
-test('editar preserva outra hora escrita no título', () => {
-  const p = parse('ligar 15h ou 16h', NOW);
-  assert.deepEqual(parse(format(p, NOW), NOW), { ...p, said: true });
-});
-test('editar item atrasado mantém a data', () => {
-  assert.equal(parse(format({ title: 'x', date: '2027-01-01', min: 600 }, NOW), NOW).date, '2027-01-01');
-});
-
 const item = (o) => ({ title: 'Mercado & pão', date: '2027-01-04', min: 900, lead: 0, done: false, ...o });
 const at = (d, h, m = 0) => new Date(2027, 0, d, h, m).getTime();
 const times = (list = []) => list.map((a) => a.hora);

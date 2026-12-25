@@ -20,7 +20,7 @@ A web não tem API de alarme no iOS. A cada mudança, o app chama o atalho **Age
 { "2027-01-04": [{ "hora": "2027-01-04 14:30", "nome": "Agenda: Dentista às 15:00" }] }
 ```
 
-O atalho guarda a lista (Storage, iOS 27), apaga os alarmes com `Agenda:` no nome e recria os do dia. Uma automação roda o mesmo atalho às 00:01, sem entrada, e usa a lista guardada. O passo a passo está no app, em "Configurar o alarme".
+O atalho guarda a lista (Storage, iOS 27), apaga os alarmes com `Agenda:` no nome e recria os do dia. Uma automação roda o mesmo atalho às 00:01, sem entrada, e usa a lista guardada. O passo a passo está no app, no botão de ajustes, no topo.
 
 O Relógio só guarda a hora, não a data. Por isso, ao salvar, entram os alarmes das próximas 24 horas; o resto entra na virada do dia.
 
@@ -28,7 +28,7 @@ Limites:
 
 - Salvar com horário abre o Atalhos. É preciso voltar para a Agenda.
 - O alarme que tocou sai do Relógio na próxima vez que o atalho rodar.
-- Se o iPhone estiver desligado às 00:01, a virada não roda. "Configurar o alarme" > "Está pronto, enviar alarmes" refaz tudo.
+- Se o iPhone estiver desligado às 00:01, a virada não roda. No botão de ajustes, "Está pronto, enviar alarmes" refaz tudo.
 - O armazenamento do atalho pode sincronizar pelo iCloud.
 - Os dados ficam no `localStorage` do aparelho, sem backup. Apagar o ícone apaga os dados.
 

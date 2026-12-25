@@ -1,5 +1,5 @@
 // Transforma "Dentista amanhã 15h" em { title, date, min }. Função pura, sem DOM.
-import { addDays, clock, dayWord, keyOf, minutesOf, toDate } from './dates.js';
+import { addDays, keyOf, minutesOf, toDate } from './dates.js';
 
 const END = '(?=[\\s,.;!?]|$)';
 const DAY_INDEX = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
@@ -16,7 +16,7 @@ const hit = (m, value) => ({ start: m.index, end: m.index + m[0].length, ...valu
 const last = (hits) => hits.reduce((a, b) => (a && a.start > b.start ? a : b), null);
 const blank = (text, { start, end }) => text.slice(0, start) + ' '.repeat(end - start) + text.slice(end);
 
-// Vale sempre a última ocorrência: ao editar, a hora canônica é escrita no fim do texto.
+// Vale a última ocorrência: em "ligar 15h ou 16h", o horário é 16h.
 function findTime(text, now) {
   const hits = [];
   let rest = text;
@@ -80,9 +80,4 @@ export function parse(text, now = new Date()) {
   let date = time?.date ?? day?.date ?? keyOf(now);
   if (!said && min !== null && toDate(date, min) <= now) date = addDays(date, 1);
   return { title: rest.replace(/\s+/g, ' ').trim() || 'Lembrete', date, min, said };
-}
-
-/** Texto editável equivalente ao item; parse(format(x)) devolve o mesmo item. */
-export function format({ title, date, min }, now = new Date()) {
-  return `${title} ${dayWord(date, now)}${min === null ? '' : ` ${clock(min)}`}`;
 }
