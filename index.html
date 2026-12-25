@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no,date=no,address=no">
+<meta name="theme-color" content="#EEF1F4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+<title>Agenda</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./src/app.js"></script>
+</head>
+<body>
+<main>
+  <h1 id="today">Hoje</h1>
+
+  <form id="form" class="card" autocomplete="off">
+    <input id="text" type="text" aria-label="O que e quando" placeholder="Dentista amanhã 15h" maxlength="200" enterkeyhint="done">
+    <p id="summary" aria-live="polite"></p>
+    <button id="add-alarm" class="outline" type="button" hidden>Pôr alarme</button>
+    <div id="when" hidden>
+      <input id="date" type="date" aria-label="Dia">
+      <input id="time" type="time" aria-label="Hora">
+    </div>
+    <div id="leads" role="group" aria-label="Avisar com antecedência" hidden></div>
+    <div id="actions" hidden>
+      <button id="remove" class="quiet" type="button" hidden>Apagar</button>
+      <button class="primary" type="submit">Salvar</button>
+    </div>
+    <button id="rearm" class="link" type="button" hidden>Criar o alarme de novo</button>
+  </form>
+
+  <p id="install" hidden>Para instalar: toca em Compartilhar e depois em “Adicionar à Tela de Início”. Usa sempre pelo ícone, porque o que salvas aqui no Safari não passa para lá.</p>
+
+  <div id="list"></div>
+  <button id="help" class="link" type="button">Configurar o alarme</button>
+</main>
+
+<div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo" type="button">Desfazer</button></div>
+
+<dialog id="setup" aria-labelledby="setup-title">
+  <h2 id="setup-title">Prepara o alarme uma vez</h2>
+  <div id="setup-clock">
+    <p>Quem toca é o app Relógio do iPhone. Um atalho leva o horário até lá.</p>
+    <ol>
+      <li>Abre o Atalhos, cria um atalho novo e dá o nome <strong>Agenda Alarme</strong>, igualzinho.</li>
+      <li>Adiciona <strong>Dividir Texto</strong>. No texto, escolhe <strong>Entrada do Atalho</strong>, dividindo por <strong>Novas Linhas</strong>.</li>
+      <li>Adiciona <strong>Obter Item da Lista</strong>: <strong>Primeiro Item</strong> do Texto Dividido.</li>
+      <li>Adiciona <strong>Obter Item da Lista</strong> outra vez: <strong>Último Item</strong> do Texto Dividido.</li>
+      <li>Adiciona <strong>Criar Alarme</strong>. Na hora, põe o primeiro item. No rótulo, o último.</li>
+    </ol>
+  </div>
+  <div id="setup-reminder">
+    <p>O Relógio só aceita alarmes para as próximas 24 horas. Para dias mais distantes, quem avisa é o app Lembretes.</p>
+    <ol>
+      <li>No Atalhos, duplica o atalho <strong>Agenda Alarme</strong> e muda o nome para <strong>Agenda Lembrete</strong>.</li>
+      <li>Apaga a ação <strong>Criar Alarme</strong> e adiciona <strong>Adicionar Novo Lembrete</strong>.</li>
+      <li>No texto do lembrete, põe o último item. No alerta, escolhe um horário e põe o primeiro item.</li>
+      <li>Se aparecer a opção <strong>Urgente</strong>, liga: ela faz tocar como alarme. Sem ela, chega como notificação.</li>
+    </ol>
+  </div>
+  <a class="outline" href="shortcuts://">Abrir o Atalhos</a>
+  <button id="setup-done" class="primary" type="button">Já criei, pôr o alarme</button>
+  <button id="setup-later" class="link" type="button">Agora não</button>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">O alarme apareceu?</h2>
+  <p id="confirm-text"></p>
+  <button id="confirm-yes" class="primary" type="button">Sim, apareceu</button>
+  <button id="confirm-no" class="outline" type="button">Não, ver os passos</button>
+</dialog>
+
+<template id="i-bell"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 11.500h10l-1.200-2V7a3.800 3.800 0 0 0-7.600 0v2.500zM6.700 14h2.600"/></svg></template>
+<template id="i-tick"><svg aria-hidden="true" viewBox="0 0 14 14"><path d="M2.500 7.500l3 3 6-7"/></svg></template>
+</body>
+</html>
