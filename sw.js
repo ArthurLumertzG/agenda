@@ -1,4 +1,5 @@
 // Mude VERSION a cada publicação: é isso que faz o iPhone baixar os arquivos novos.
+// Forçando deploy
 const VERSION = 'agenda-1';
 const FILES = [
   './', './style.css', './manifest.webmanifest',
