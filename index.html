@@ -104,6 +104,15 @@ Adiciona uma automação para rodar este atalho todos os dias às 00:01, imediat
   <button id="setup-later" class="link" type="button">Agora não</button>
 </dialog>
 
+<dialog id="warn" aria-labelledby="warn-title">
+  <h2 id="warn-title"></h2>
+  <p id="warn-rang"></p>
+  <p id="warn-soon"></p>
+  <p>O que mudaste já está salvo na Agenda, mas só vale no Relógio depois de atualizar. Se esperares, toca em <strong>Atualizar o Relógio</strong> quando este alarme terminar.</p>
+  <button id="warn-wait" class="primary" type="button">Esperar</button>
+  <button id="warn-go" class="outline" type="button">Atualizar agora e apagar</button>
+</dialog>
+
 <dialog id="confirm" aria-labelledby="confirm-title">
   <h2 id="confirm-title">Deu certo?</h2>
   <p>Abre o Relógio. Os alarmes das próximas 24 horas devem estar lá, com “Agenda:” no nome.</p>

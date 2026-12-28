@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alarmAt, fitLead, isSynced, payload, planAlarms, shortcutUrl } from '../src/alarm.js';
+import { alarmAt, atRisk, fitLead, isSynced, payload, planAlarms, shortcutUrl } from '../src/alarm.js';
 import { parse } from '../src/parser.js';
 import { load, save } from '../src/store.js';
 
@@ -66,6 +66,10 @@ test('sincronia: alarme que tocou não conta, mudança conta', () => {
   assert.ok(isSynced(planAlarms(items, later), sent, later));
   items[1].done = true;
   assert.ok(!isSynced(planAlarms(items, later), sent, later));
+});
+test('risco: tocou há até 15 min ou toca em menos de 1 min', () => {
+  const sent = [at(4, 13, 2), at(4, 13, 10), at(4, 13, 18) + 30000, at(4, 15)].map((t, i) => ({ at: t, name: `Agenda: ${i}` }));
+  assert.deepEqual(atRisk(sent, NOW), [{ time: '13:10', title: '1', rang: true }, { time: '13:18', title: '2', rang: false }]);
 });
 test('URL do atalho leva JSON codificado e a marca no nome', () => {
   const url = shortcutUrl(planAlarms([item({ lead: 30 })], NOW), NOW);

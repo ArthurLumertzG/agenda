@@ -1,4 +1,4 @@
-import { alarmAt, fitLead, isSynced, planAlarms, shortcutUrl } from './alarm.js';
+import { alarmAt, atRisk, fitLead, isSynced, planAlarms, shortcutUrl } from './alarm.js';
 import { addDays, cap, clock, dayTitle, dayWord, daysFrom, keyOf, minutesOf, toDate } from './dates.js';
 import { parse } from './parser.js';
 import { load, save } from './store.js';
@@ -46,13 +46,28 @@ function toast(message, undo) {
 /* ---------- alarme ---------- */
 
 /** Manda a lista inteira ao atalho, que refaz os alarmes no Relógio. */
-function sync() {
+function sync(confirmed = false) {
   if (!state.ready) { $('setup').showModal(); return; }
   const now = new Date();
+  const risk = atRisk(state.sent, now);
+  if (risk.length && !confirmed) { warn(risk); return; }
   const plan = planAlarms(state.items, now);
   state.sent = plan;
   if (commit()) location.href = shortcutUrl(plan, now);
   render();
+}
+
+function warn(risk) {
+  const list = (items) => items.map((a) => `${a.title} (${a.time})`).join(', ');
+  const rang = risk.filter((a) => a.rang);
+  const soon = risk.filter((a) => !a.rang);
+  const one = risk.length === 1;
+  $('warn-title').textContent = one ? `O alarme das ${risk[0].time} vai ser apagado` : `${risk.length} alarmes vão ser apagados`;
+  $('warn-rang').hidden = !rang.length;
+  $('warn-rang').textContent = `Tocou há pouco: ${list(rang)}. Se está em soneca, a soneca é cancelada e não toca de novo.`;
+  $('warn-soon').hidden = !soon.length;
+  $('warn-soon').textContent = `Toca em menos de 1 minuto: ${list(soon)}. É apagado antes de tocar.`;
+  $('warn').showModal();
 }
 
 // Na primeira vez, não dá para saber daqui se funcionou: pergunta na volta.
@@ -272,7 +287,9 @@ $('lead').addEventListener('click', () => {
   renderForm();
 });
 $('remove').addEventListener('click', remove);
-$('sync').addEventListener('click', sync);
+$('sync').addEventListener('click', () => sync());
+$('warn-wait').addEventListener('click', () => $('warn').close());
+$('warn-go').addEventListener('click', () => { $('warn').close(); sync(true); });
 $('help').addEventListener('click', () => $('setup').showModal());
 
 $('copy').addEventListener('click', async () => {

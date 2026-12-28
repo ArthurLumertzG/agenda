@@ -6,6 +6,7 @@ import { addDays, clock, keyOf, minutesOf, toDate } from './dates.js';
 
 const MINUTE = 60000;
 const DAY = 24 * 60 * MINUTE;
+const SNOOZE = 15 * MINUTE; // maior soneca que o Relógio oferece
 const NIGHTLY_RUN = 1; // a automação roda às 00:01
 
 export const SHORTCUT = 'Agenda';
@@ -31,6 +32,16 @@ export function planAlarms(items, now = new Date()) {
     .map((i) => ({ at: alarmAt(i, now), name: MARK + (i.lead ? `${i.title} às ${clock(i.min)}` : i.title) }))
     .filter((a) => a.at !== null)
     .sort((a, b) => a.at - b.at || a.name.localeCompare(b.name));
+}
+
+/**
+ * Alarmes que atualizar o Relógio agora apagaria sem recriar: os que tocaram há pouco, e podem
+ * estar em soneca, e o que toca dentro de 1 min. A web não sabe se há soneca, só que é possível.
+ */
+export function atRisk(sent, now = new Date()) {
+  return sent
+    .filter((a) => a.at > now.getTime() - SNOOZE && !isAhead(a.at, now))
+    .map((a) => ({ time: clock(minutesOf(new Date(a.at))), title: a.name.slice(MARK.length), rang: a.at <= now.getTime() }));
 }
 
 /** O que está no Relógio ainda corresponde à lista? Alarmes que já tocaram não contam. */
